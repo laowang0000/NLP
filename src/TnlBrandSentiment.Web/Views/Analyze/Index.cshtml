@@ -1,0 +1,26 @@
+@model AnalyzePageViewModel
+@{ ViewData["Title"] = "Analyze Review"; }
+<section class="page-heading"><div><h1>Analyze Campaign Reaction</h1><p>Enter a customer comment to preview overall and aspect-level sentiment output.</p></div><span class="data-state demo">Static demo mode</span></section>
+<div class="notice warning"><strong>Demo-only prediction:</strong> the trained RoBERTa model is not connected to this Razor UI. Results below use transparent keyword rules and are not evaluation evidence.</div>
+<section class="content-grid form-result">
+    <article class="panel">
+        <div class="panel-head"><div><h2>Review Input</h2><p>Customer feedback or public campaign reaction</p></div></div>
+        <form method="post" id="analyzeForm">
+            @Html.AntiForgeryToken()
+            <label for="reviewText">Review text</label>
+            <textarea id="reviewText" name="reviewText" rows="8" placeholder="Example: The cashback offer looks good, but the capped terms are confusing.">@Model.ReviewText</textarea>
+            <span asp-validation-for="ReviewText" class="validation"></span>
+            <div class="form-row"><div><label for="brand">Brand</label><select id="brand" name="brand"><option value="">Select brand</option>@foreach(var item in Model.Brands){<option selected="@(item == Model.Brand)">@item</option>}</select></div><div><label for="campaign">Campaign topic</label><select id="campaign" name="campaign"><option value="">Select campaign</option>@foreach(var item in Model.Campaigns){<option selected="@(item == Model.Campaign)">@item</option>}</select></div></div>
+            <button class="primary-button" type="submit"><span>✦</span> Analyze Review</button>
+        </form>
+    </article>
+    <article class="panel result-panel">
+        <div class="panel-head"><div><h2>Analysis Result</h2><p>Overall and ABSA output</p></div></div>
+        @if(Model.Result is null){<div class="empty-state"><span>✦</span><h3>No analysis yet</h3><p>Enter a review and select Analyze Review to display results.</p></div>}
+        else {
+            <div class="overall-result"><small>Overall Sentiment</small><partial name="_Badge" model="Model.Result.OverallSentiment" /></div>
+            <div class="aspect-results">@foreach(var item in Model.Result.Aspects){<div><span>@item.Name</span><partial name="_Badge" model="item.Sentiment" /></div>}</div>
+            <div class="notice neutral compact"><strong>Confidence unavailable.</strong> Connect a prediction API to show model probabilities.</div>
+        }
+    </article>
+</section>

@@ -1,0 +1,20 @@
+@model DatasetPageViewModel
+@{ ViewData["Title"] = "Dataset Explorer"; }
+<section class="page-heading"><div><h1>Dataset Explorer</h1><p>Browse the project dataset or upload your own CSV for a private, request-only preview.</p></div><span class="data-state @(Model.Snapshot.IsUploaded ? "demo" : "loaded")">@(Model.Snapshot.IsUploaded ? "Uploaded CSV" : "Project dataset") · @Model.Snapshot.TotalRows rows</span></section>
+<section class="panel upload-panel">
+    <div class="upload-copy"><span class="upload-icon">⇧</span><div><h2>Upload CSV Dataset</h2><p>Accepted review columns: <strong>Review</strong>, <strong>comment_text</strong>, or <strong>text</strong>. Sentiment and aspect columns are detected when available.</p></div></div>
+    <form asp-controller="Dataset" asp-action="Upload" method="post" enctype="multipart/form-data" class="upload-form">
+        <label class="upload-zone" for="csvFile"><input id="csvFile" name="csvFile" type="file" accept=".csv,text/csv" required /><span id="uploadFileName">Choose a CSV file</span><small>Maximum size: 10 MB</small></label>
+        <button class="primary-button" type="submit">Upload &amp; Preview</button>
+    </form>
+    @if(!string.IsNullOrWhiteSpace(Model.UploadMessage)){<div class="notice success compact"><strong>Upload complete:</strong> @Model.UploadMessage The original project files were not changed.</div>}
+    @if(!string.IsNullOrWhiteSpace(Model.UploadError)){<div class="notice error compact"><strong>Upload failed:</strong> @Model.UploadError</div>}
+</section>
+<section class="panel">
+    <div class="panel-head"><div><h2>@(Model.Snapshot.IsUploaded ? "Uploaded CSV Preview" : "Stable V2 Records")</h2><p>Source: @Model.Snapshot.DatasetPath</p></div>@if(Model.Snapshot.IsUploaded){<span class="badge badge-demo">Temporary preview</span>}</div>
+    <form class="filter-bar" method="get"><input name="search" value="@Model.Search" placeholder="Search review or campaign…" /><select name="sentiment"><option value="">All sentiments</option>@foreach(var item in new[]{"Positive","Neutral","Negative"}){<option selected="@(item == Model.Sentiment)">@item</option>}</select><select name="brand"><option value="">All brands</option>@foreach(var item in Model.Snapshot.Records.Select(x=>x.Brand).Distinct().Order()){<option selected="@(item == Model.Brand)">@item</option>}</select><button class="secondary-button">Apply filters</button></form>
+    <div class="table-meta"><span>Showing up to 100 records</span><strong>@Model.Records.Count matching rows</strong></div>
+    <div class="table-wrap"><table><thead><tr><th>Review</th><th>Sentiment</th><th>Brand</th><th>Campaign Topic</th><th>Platform</th><th>Real / Synthetic</th><th>Split</th><th>Sources</th></tr></thead><tbody>
+    @foreach(var row in Model.Records){<tr><td class="review-cell">@row.Review</td><td><partial name="_Badge" model="row.OverallSentiment" /></td><td>@(string.IsNullOrWhiteSpace(row.Brand)?"Not provided":row.Brand)</td><td>@(string.IsNullOrWhiteSpace(row.Campaign)?"Not provided":row.Campaign)</td><td>@row.SourcePlatform</td><td>@if(row.IsSynthetic.Equals("yes",StringComparison.OrdinalIgnoreCase)){<span class="badge badge-demo">Synthetic</span>}else if(row.IsSynthetic.Equals("no",StringComparison.OrdinalIgnoreCase)){<span class="badge badge-real">Real</span>}else{<span class="badge badge-not-mentioned">Not provided</span>}</td><td>@row.Split</td><td class="source-links">@if(Uri.IsWellFormedUriString(row.SourceUrl,UriKind.Absolute)){<a href="@row.SourceUrl" target="_blank" rel="noreferrer">Thread</a>}@if(Uri.IsWellFormedUriString(row.SourceCommentUrl,UriKind.Absolute)){<a href="@row.SourceCommentUrl" target="_blank" rel="noreferrer">Comment</a>}else{<span>Comment unavailable</span>}</td></tr>}
+    </tbody></table></div>
+</section>

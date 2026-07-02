@@ -1,0 +1,38 @@
+@model DatasetSnapshot
+@{ ViewData["Title"] = "Overview"; var s = Model.Sentiment; }
+<section class="page-heading">
+    <div><h1>Malaysia Brand Campaign Sentiment Analysis</h1><p>Explore public reactions to Malaysian brand campaigns using sentiment analysis and aspect-based sentiment analysis.</p></div>
+    <span class="data-state @(Model.IsDemo ? "demo" : "loaded")">@(Model.IsDemo ? "Demo-only data" : "Real dataset loaded")</span>
+</section>
+
+<section class="metric-grid">
+    <article class="metric-card"><span class="metric-icon indigo">▤</span><div><small>Total dataset rows</small><strong>@Model.TotalRows</strong><p>Stable V2 records</p></div></article>
+    <article class="metric-card"><span class="metric-icon green">＋</span><div><small>Positive</small><strong>@s.Positive</strong><p>@((s.Total == 0 ? 0 : s.Positive * 100 / s.Total))% of dataset</p></div></article>
+    <article class="metric-card"><span class="metric-icon amber">●</span><div><small>Neutral</small><strong>@s.Neutral</strong><p>@((s.Total == 0 ? 0 : s.Neutral * 100 / s.Total))% of dataset</p></div></article>
+    <article class="metric-card"><span class="metric-icon red">−</span><div><small>Negative</small><strong>@s.Negative</strong><p>@((s.Total == 0 ? 0 : s.Negative * 100 / s.Total))% of dataset</p></div></article>
+</section>
+
+<section class="content-grid two-thirds">
+    <article class="panel sentiment-preview">
+        <div class="panel-head"><div><h2>Sentiment Distribution</h2><p>Overall label balance in the loaded dataset</p></div>@if(s.IsBalanced){<span class="badge badge-positive">Balanced</span>}</div>
+        <div class="distribution-wrap">
+            <div class="donut" style="--positive:@(s.Total == 0 ? 0 : s.Positive * 100 / s.Total);--neutral:@(s.Total == 0 ? 0 : s.Neutral * 100 / s.Total)"><span><strong>@s.Total</strong><small>reviews</small></span></div>
+            <div class="legend-list">
+                <div><span class="legend positive"></span><strong>Positive</strong><b>@s.Positive</b></div>
+                <div><span class="legend neutral"></span><strong>Neutral</strong><b>@s.Neutral</b></div>
+                <div><span class="legend negative"></span><strong>Negative</strong><b>@s.Negative</b></div>
+            </div>
+        </div>
+    </article>
+    <article class="panel">
+        <div class="panel-head"><div><h2>Dataset Status</h2><p>Evidence and runtime readiness</p></div></div>
+        <div class="status-list"><div><span>Dataset source</span><b class="text-success">Loaded</b></div><div><span>Validation / test policy</span><b>Real-only summary</b></div><div><span>Prediction backend</span><b class="text-warning">Demo mode</b></div><div><span>Aspect labels</span><b>@string.Join(" · ", Model.Aspects.Select(x => x.Name))</b></div></div>
+    </article>
+</section>
+
+<section class="quick-grid">
+    <a asp-controller="Analyze" asp-action="Index"><span class="quick-icon">✦</span><strong>Analyze Review</strong><small>Test one campaign comment</small><b>Open →</b></a>
+    <a asp-controller="Dataset" asp-action="Index"><span class="quick-icon">▤</span><strong>Dataset Explorer</strong><small>Browse source records</small><b>Open →</b></a>
+    <a asp-controller="Insights" asp-action="Index"><span class="quick-icon">◫</span><strong>ABSA Insights</strong><small>Compare aspect sentiment</small><b>Open →</b></a>
+    <a asp-controller="Admin" asp-action="Index"><span class="quick-icon">▦</span><strong>Admin Dashboard</strong><small>Research overview</small><b>Open →</b></a>
+</section>

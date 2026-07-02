@@ -1,0 +1,19 @@
+# This handoff repository publishes only the Razor web UI and supporting files.
+/*
+!/.gitattributes
+!/.gitignore
+!/NuGet.Config
+!/README.md
+!/start-razor-app.bat
+!/src/
+!/src/TnlBrandSentiment.Web/
+!/src/TnlBrandSentiment.Web/**
+!/tests/
+!/tests/TnlBrandSentiment.Web.Tests/
+!/tests/TnlBrandSentiment.Web.Tests/**
+
+**/bin/
+**/obj/
+**/.keys/
+logs/
+tmp/
