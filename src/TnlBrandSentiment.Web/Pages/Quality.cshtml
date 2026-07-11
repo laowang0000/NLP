@@ -1,0 +1,41 @@
+@page
+@model QualityModel
+@{
+    ViewData["Title"] = "Data Quality";
+    var shortPercent = Model.Overview.TotalRows == 0 ? 0 : Model.Overview.ShortReviewCount * 100.0 / Model.Overview.TotalRows;
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Data Quality</h1>
+        <p>Quick checks for balance, short text, and aspect coverage.</p>
+    </div>
+    <span class="tag">Audit view</span>
+</div>
+
+<section class="grid two">
+    <div class="panel">
+        <h2>Quality Snapshot</h2>
+        <div class="comparison-row">
+            <div>Short</div>
+            <div class="track"><span style="width:@shortPercent.ToString("0.##")%"></span></div>
+            <div>@Model.Overview.ShortReviewCount</div>
+        </div>
+        @foreach (var aspect in Model.Overview.AspectSummaries)
+        {
+            <div class="comparison-row">
+                <div>@aspect.Aspect</div>
+                <div class="track"><span style="width:@aspect.MentionRate.ToString("0.##")%"></span></div>
+                <div>@aspect.Mentioned</div>
+            </div>
+        }
+    </div>
+
+    <div class="panel">
+        <h2>Training Notes</h2>
+        <p class="card-subtitle">Stable V2 is kept as the report version because later label-edit experiments did not consistently improve metrics.</p>
+        <div class="notice" style="margin-top:18px">
+            The weakest aspect remains Experience because it has the fewest positive examples and the most Not Mentioned labels.
+        </div>
+    </div>
+</section>

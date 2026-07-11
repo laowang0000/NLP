@@ -1,0 +1,59 @@
+@page
+@model AnalyzeModel
+@{
+    ViewData["Title"] = "Analyze Review";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Analyze Review</h1>
+        <p>Run one review through the Stable V2 three-stage RoBERTa pipeline.</p>
+    </div>
+    <span class="tag">@(Model.Health?.Online == true ? "API online" : "API offline")</span>
+</div>
+
+<section class="grid two">
+    <form method="post" class="panel form-stack">
+        @Html.AntiForgeryToken()
+        <div>
+            <label asp-for="Review">Review text</label>
+            <textarea asp-for="Review"></textarea>
+        </div>
+        <div class="button-row">
+            <button class="btn-primary" type="submit">Predict</button>
+            <a class="btn-ghost" asp-page="/Settings">API setup</a>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div class="notice">@Model.ErrorMessage</div>
+        }
+    </form>
+
+    <div class="panel">
+        <h2>Prediction Output</h2>
+        <p class="card-subtitle">Overall sentiment plus aspect labels.</p>
+        @if (Model.Prediction is null)
+        {
+            <div class="empty-state">Submit a review to view prediction results.</div>
+        }
+        else
+        {
+            <div class="table-wrap" style="margin-top:18px">
+                <table>
+                    <thead><tr><th>Label</th><th>Prediction</th><th>Confidence</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.Prediction.ToRows())
+                    {
+                        <tr>
+                            <td><strong>@row.Label</strong></td>
+                            <td><span class="chip @row.Prediction.ToLowerInvariant().Replace(" ", "")">@row.Prediction</span></td>
+                            <td>@row.Confidence.ToString("P1")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <p class="fineprint" style="margin-top:14px">Mention threshold: @Model.Prediction.MentionThreshold.ToString("0.00")</p>
+        }
+    </div>
+</section>

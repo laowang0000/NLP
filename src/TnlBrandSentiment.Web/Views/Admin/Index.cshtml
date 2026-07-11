@@ -1,6 +1,113 @@
-@model DatasetSnapshot
-@{ ViewData["Title"] = "Admin Dashboard"; var s=Model.Sentiment; var max=Math.Max(1,new[]{s.Positive,s.Neutral,s.Negative}.Max()); }
-<section class="page-heading"><div><h1>Admin Dashboard</h1><p>Research overview, dataset composition, and confirmed model evaluation outputs.</p></div><span class="data-state loaded">Stable V2</span></section>
-<section class="metric-grid"><article class="metric-card"><span class="metric-icon indigo">▤</span><div><small>Dataset size</small><strong>@Model.TotalRows</strong><p>labelled reactions</p></div></article><article class="metric-card"><span class="metric-icon teal">R</span><div><small>Real records</small><strong>@Model.Quality.RealRows</strong><p>source metadata</p></div></article><article class="metric-card"><span class="metric-icon purple">S</span><div><small>Synthetic records</small><strong>@Model.Quality.SyntheticRows</strong><p>augmentation rows</p></div></article><article class="metric-card"><span class="metric-icon amber">AI</span><div><small>Model status</small><strong class="metric-text">Not connected</strong><p>UI demo mode</p></div></article></section>
-<section class="panel"><div class="panel-head"><div><h2>Overall Sentiment Distribution</h2><p>Positive, Neutral, and Negative labels across @s.Total rows</p></div>@if(s.IsBalanced){<span class="badge badge-positive">Balanced dataset</span>}</div><div class="full-distribution"><div class="vertical-chart"><div><b>@s.Positive</b><i class="positive" style="height:@(s.Positive*100/max)%"></i><span>Positive</span></div><div><b>@s.Neutral</b><i class="neutral" style="height:@(s.Neutral*100/max)%"></i><span>Neutral</span></div><div><b>@s.Negative</b><i class="negative" style="height:@(s.Negative*100/max)%"></i><span>Negative</span></div></div><div class="distribution-summary"><h3>@s.Total total rows</h3><p>@(s.IsBalanced?"The active dataset is evenly balanced across all three overall sentiment labels.":"The active dataset is not evenly balanced across all sentiment labels.")</p><div class="status-list"><div><span>Positive</span><b>@s.Positive</b></div><div><span>Neutral</span><b>@s.Neutral</b></div><div><span>Negative</span><b>@s.Negative</b></div></div></div></div></section>
-<section class="content-grid two-thirds"><article class="panel"><div class="panel-head"><div><h2>Confirmed Evaluation Metrics</h2><p>Loaded from results_summary/stable_v2_metrics_summary.csv</p></div></div>@if(Model.Metrics.Count==0){<div class="empty-state small"><h3>Run model evaluation to display metrics.</h3></div>}else{<div class="metric-table">@foreach(var item in Model.Metrics.Where(x=>x.Section!="aspect_macro_f1")){<div><span>@item.Metric.Replace('_',' ')</span><strong>@item.Value.ToString("0.0000")</strong></div>}</div>}</article><article class="panel"><div class="panel-head"><div><h2>Dataset Split</h2><p>Summary recorded by the Stable V2 training output</p></div></div><div class="split-block"><div style="width:70%"><strong>420</strong><span>Train</span></div><div style="width:10%"><strong>60</strong><span>Validation</span></div><div style="width:20%"><strong>120</strong><span>Test</span></div></div><p class="muted-copy">Validation and test overall summaries are real-only in the recorded training output.</p></article></section>
+﻿@model DatasetSnapshot
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    var s = Model.Sentiment;
+    var q = Model.Quality;
+    var max = Math.Max(1, new[] { s.Positive, s.Neutral, s.Negative }.Max());
+    var modelOnline = ViewBag.ModelApiOnline == true;
+    var accuracyMetrics = Model.Metrics
+        .Where(x => x.Section == "per_aspect" && x.Metric.EndsWith("accuracy", StringComparison.OrdinalIgnoreCase))
+        .ToList();
+    var keyMetrics = accuracyMetrics
+        .Select(x => (Label: x.Metric.Replace(" accuracy", " Accuracy"), Value: x.Value))
+        .ToList();
+    if (accuracyMetrics.Count > 0)
+    {
+        keyMetrics.Add(("Average Accuracy", accuracyMetrics.Average(x => x.Value)));
+    }
+}
+
+<section class="page-heading">
+    <div>
+        <h1>Admin Dashboard</h1>
+        <p>System readiness, dataset balance, model connection, and audit summary for the Stable V2 prototype.</p>
+    </div>
+    <span class="data-state loaded">Stable V2</span>
+</section>
+
+<section class="metric-grid">
+    <article class="metric-card"><span class="metric-icon indigo">DB</span><div><small>Dataset</small><strong>@Model.TotalRows</strong><p>reviews loaded and ready</p></div></article>
+    <article class="metric-card"><span class="metric-icon green">OK</span><div><small>Overall Balance</small><strong class="metric-text">@(s.IsBalanced ? "Balanced" : "Check")</strong><p>@s.Positive / @s.Neutral / @s.Negative labels</p></div></article>
+    <article class="metric-card"><span class="metric-icon purple">ABSA</span><div><small>ABSA Aspects</small><strong>@Model.Aspects.Count</strong><p>@string.Join(" · ", Model.Aspects.Select(x => x.Name))</p></div></article>
+    <article class="metric-card"><span class="metric-icon amber">AI</span><div><small>Model API</small><strong class="metric-text">@(modelOnline ? "Connected" : "Offline")</strong><p>@(modelOnline ? "live predictions enabled" : "start API for predictions")</p></div></article>
+</section>
+
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h2>Overall Sentiment Distribution</h2>
+            <p>Positive, Neutral, and Negative labels across @s.Total rows.</p>
+        </div>
+        @if (s.IsBalanced)
+        {
+            <span class="badge badge-positive">Balanced dataset</span>
+        }
+    </div>
+    <div class="full-distribution">
+        <div class="vertical-chart">
+            <div><b>@s.Positive</b><i class="positive" style="height:@(s.Positive * 100 / max)%"></i><span>Positive</span></div>
+            <div><b>@s.Neutral</b><i class="neutral" style="height:@(s.Neutral * 100 / max)%"></i><span>Neutral</span></div>
+            <div><b>@s.Negative</b><i class="negative" style="height:@(s.Negative * 100 / max)%"></i><span>Negative</span></div>
+        </div>
+        <div class="distribution-summary">
+            <h3>@s.Total total rows</h3>
+            <p>@(s.IsBalanced ? "The active dataset is evenly balanced across all three overall sentiment labels." : "The active dataset is not evenly balanced across all sentiment labels.")</p>
+            <div class="status-list">
+                <div><span>Positive</span><b>@s.Positive</b></div>
+                <div><span>Neutral</span><b>@s.Neutral</b></div>
+                <div><span>Negative</span><b>@s.Negative</b></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content-grid two-thirds">
+    <article class="panel">
+        <div class="panel-head"><div><h2>Confirmed Evaluation Metrics</h2><p>Key aspect accuracy scores from the Stable V2 training output.</p></div></div>
+        @if (keyMetrics.Count == 0)
+        {
+            <div class="empty-state small"><h3>Run model evaluation to display metrics.</h3></div>
+        }
+        else
+        {
+            <div class="metric-bar-chart">
+                @foreach (var item in keyMetrics)
+                {
+                    <div class="metric-bar-row">
+                        <div class="metric-bar-label">@item.Label</div>
+                        <div class="metric-bar-track"><i style="width:@((item.Value * 100).ToString("0.##"))%"></i></div>
+                        <strong>@item.Value.ToString("P1")</strong>
+                    </div>
+                }
+            </div>
+        }
+    </article>
+    <article class="panel">
+        <div class="panel-head"><div><h2>Dataset Split</h2><p>Summary used by the Stable V2 training notebook.</p></div></div>
+        <div class="split-block">
+            <div style="width:70%"><strong>420</strong><span>Train</span></div>
+            <div style="width:10%"><strong>60</strong><span>Validation</span></div>
+            <div style="width:20%"><strong>120</strong><span>Test</span></div>
+        </div>
+        <p class="muted-copy">Validation and test summaries are kept separate from the training rows for reporting.</p>
+    </article>
+</section>
+
+<section class="panel" id="audit">
+    <div class="panel-head">
+        <div>
+            <h2>Dataset Audit &amp; Readiness</h2>
+            <p>Internal checks for submission transparency. These notes are kept here so the main user workflow stays clean.</p>
+        </div>
+        <span class="badge badge-real">Audit summary</span>
+    </div>
+<div class="status-grid">
+        <div><span class="status-dot"></span><div><strong>Active ABSA CSV</strong><small>Final 600-row dataset loaded by the web app</small></div><b class="text-success">Loaded</b></div>
+        <div><span class="status-dot"></span><div><strong>Overall label balance</strong><small>Positive, Neutral, Negative classes</small></div><b class="text-success">@s.Positive / @s.Neutral / @s.Negative</b></div>
+        <div><span class="status-dot"></span><div><strong>Aspect schema</strong><small>Current ABSA columns</small></div><b>Promo · Payment · Experience</b></div>
+        <div><span class="status-dot"></span><div><strong>Fabricated links</strong><small>No placeholder source URLs are generated by the app</small></div><b class="text-success">None added</b></div>
+        <div><span class="status-dot demo"></span><div><strong>Format validation file</strong><small>Optional external audit artifact</small></div><b class="text-warning">@q.FormatValidationStatus</b></div>
+        <div><span class="status-dot demo"></span><div><strong>Low-information flag</strong><small>Optional quality column</small></div><b>@(q.LowInformationRows?.ToString() ?? "Not recorded")</b></div>
+    </div>
+</section>
+

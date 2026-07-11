@@ -1,0 +1,64 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Overview";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Brand Campaign Overview</h1>
+        <p>Stable V2 dataset summary for Malaysia brand campaign reactions.</p>
+    </div>
+    <span class="tag">Real dataset</span>
+</div>
+
+<section class="kpi-grid">
+    <div class="kpi"><span>Total reviews</span><strong>@Model.Overview.TotalRows</strong></div>
+    <div class="kpi"><span>Brands</span><strong>@Model.Overview.UniqueBrandCount</strong></div>
+    <div class="kpi"><span>Campaign groups</span><strong>@Model.Overview.UniqueCampaignCount</strong></div>
+    <div class="kpi"><span>Short reviews</span><strong>@Model.Overview.ShortReviewCount</strong></div>
+</section>
+
+<section class="grid two" style="margin-top:22px">
+    <div class="panel">
+        <h2>Overall Sentiment</h2>
+        <p class="card-subtitle">Balanced training target for Stable V2.</p>
+        <div class="table-wrap" style="margin-top:18px">
+            <table>
+                <thead><tr><th>Label</th><th>Count</th></tr></thead>
+                <tbody>
+                @foreach (var count in Model.Overview.OverallCounts)
+                {
+                    <tr>
+                        <td><span class="chip @count.Label.ToLowerInvariant()">@count.Label</span></td>
+                        <td><strong>@count.Count</strong></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Aspect Coverage</h2>
+        <p class="card-subtitle">Mentioned labels available for ABSA training.</p>
+        @foreach (var aspect in Model.Overview.AspectSummaries)
+        {
+            <div class="comparison-row">
+                <div>@aspect.Aspect</div>
+                <div class="track"><span style="width:@aspect.MentionRate.ToString("0.##")%"></span></div>
+                <div>@aspect.Mentioned</div>
+            </div>
+        }
+        <p class="fineprint">@Model.Overview.AllAspectsNotMentioned rows have no aspect mentioned.</p>
+    </div>
+</section>
+
+<section class="panel" style="margin-top:22px">
+    <h2>Connected Workflow</h2>
+    <p class="card-subtitle">This Razor frontend is connected to dataset exploration, ABSA insight reporting, quality checks, and the Python model API.</p>
+    <div class="button-row" style="margin-top:18px">
+        <a class="btn-primary" asp-page="/Analyze">Analyze Review</a>
+        <a class="btn-ghost" asp-page="/Insights">Open ABSA Insights</a>
+    </div>
+</section>

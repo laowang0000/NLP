@@ -1,100 +1,52 @@
-namespace TnlBrandSentiment.Web.Models;
+namespace BrandPulseRazor.Models;
 
-public sealed class SentimentSummary
-{
-    public int Positive { get; init; }
-    public int Neutral { get; init; }
-    public int Negative { get; init; }
-    public int Total => Positive + Neutral + Negative;
-    public bool IsBalanced => Positive == Neutral && Neutral == Negative && Total > 0;
-}
+public sealed record LabelCount(string Label, int Count);
 
-public sealed class AspectSummary
+public sealed record AspectSummary(
+    string Aspect,
+    int Positive,
+    int Neutral,
+    int Negative,
+    int NotMentioned)
 {
-    public required string Name { get; init; }
-    public int Positive { get; init; }
-    public int Neutral { get; init; }
-    public int Negative { get; init; }
-    public int NotMentioned { get; init; }
     public int Mentioned => Positive + Neutral + Negative;
-    public bool IsAvailable { get; init; } = true;
+    public int Total => Mentioned + NotMentioned;
+    public double MentionRate => Total == 0 ? 0 : Mentioned * 100.0 / Total;
 }
 
-public sealed class ReviewRecord
-{
-    public string Id { get; init; } = "";
-    public string Review { get; init; } = "";
-    public string OverallSentiment { get; init; } = "";
-    public string Brand { get; init; } = "";
-    public string Campaign { get; init; } = "";
-    public string SourcePlatform { get; set; } = "Not provided";
-    public string IsSynthetic { get; set; } = "Not provided";
-    public string Split { get; set; } = "Not provided";
-    public string SourceUrl { get; set; } = "";
-    public string SourceCommentUrl { get; set; } = "";
-    public Dictionary<string, string> AspectLabels { get; init; } = new(StringComparer.OrdinalIgnoreCase);
-}
+public sealed record DatasetOverview(
+    int TotalRows,
+    IReadOnlyList<LabelCount> OverallCounts,
+    IReadOnlyList<AspectSummary> AspectSummaries,
+    int AllAspectsNotMentioned,
+    int ShortReviewCount,
+    int UniqueBrandCount,
+    int UniqueCampaignCount);
 
-public sealed class MetricRecord
-{
-    public string Section { get; init; } = "";
-    public string Metric { get; init; } = "";
-    public double Value { get; init; }
-}
+public sealed record ApiHealth(bool Online, string Message);
 
-public sealed class DataQualitySummary
-{
-    public int RealRows { get; init; }
-    public int SyntheticRows { get; init; }
-    public int MissingCommentUrls { get; init; }
-    public int MissingSourceUrls { get; init; }
-    public int? LowInformationRows { get; init; }
-    public string FormatValidationStatus { get; init; } = "Validation file not found";
-}
+public sealed record PredictionRow(string Label, string Prediction, double Confidence);
 
-public sealed class DatasetSnapshot
+public sealed record ModelPrediction(
+    string Review,
+    string OverallSentiment,
+    double OverallConfidence,
+    double MentionThreshold,
+    string Promo,
+    double PromoMentionProbability,
+    double PromoSentimentProbability,
+    string Payment,
+    double PaymentMentionProbability,
+    double PaymentSentimentProbability,
+    string Experience,
+    double ExperienceMentionProbability,
+    double ExperienceSentimentProbability)
 {
-    public required string DatasetPath { get; init; }
-    public bool IsDemo { get; init; }
-    public bool IsUploaded { get; init; }
-    public List<ReviewRecord> Records { get; init; } = [];
-    public required SentimentSummary Sentiment { get; init; }
-    public List<AspectSummary> Aspects { get; init; } = [];
-    public List<MetricRecord> Metrics { get; init; } = [];
-    public required DataQualitySummary Quality { get; init; }
-    public int TotalRows => Records.Count;
-}
-
-public sealed class AnalyzeResult
-{
-    public bool IsDemo { get; init; }
-    public string OverallSentiment { get; init; } = "Neutral";
-    public List<AnalyzeAspectResult> Aspects { get; init; } = [];
-}
-
-public sealed class AnalyzeAspectResult
-{
-    public required string Name { get; init; }
-    public required string Sentiment { get; init; }
-}
-
-public sealed class AnalyzePageViewModel
-{
-    public string ReviewText { get; init; } = "";
-    public string Brand { get; init; } = "";
-    public string Campaign { get; init; } = "";
-    public AnalyzeResult? Result { get; init; }
-    public List<string> Brands { get; init; } = [];
-    public List<string> Campaigns { get; init; } = [];
-}
-
-public sealed class DatasetPageViewModel
-{
-    public required DatasetSnapshot Snapshot { get; init; }
-    public List<ReviewRecord> Records { get; init; } = [];
-    public string Search { get; init; } = "";
-    public string Sentiment { get; init; } = "";
-    public string Brand { get; init; } = "";
-    public string UploadMessage { get; init; } = "";
-    public string UploadError { get; init; } = "";
+    public IReadOnlyList<PredictionRow> ToRows() =>
+    [
+        new("Overall", OverallSentiment, OverallConfidence),
+        new("Promo", Promo, PromoSentimentProbability),
+        new("Payment", Payment, PaymentSentimentProbability),
+        new("Experience", Experience, ExperienceSentimentProbability)
+    ];
 }

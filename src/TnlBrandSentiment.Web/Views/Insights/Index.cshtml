@@ -1,10 +1,124 @@
 @model DatasetSnapshot
-@{ ViewData["Title"] = "ABSA Insights"; var required = new[]{"Promo","Trust","Experience"}.Select(name => Model.Aspects.FirstOrDefault(x=>x.Name==name) ?? new AspectSummary{Name=name,IsAvailable=false}).ToList(); var maxMentioned=Math.Max(1, required.Where(x=>x.IsAvailable).Select(x=>x.Mentioned).DefaultIfEmpty(1).Max()); }
-<section class="page-heading"><div><h1>ABSA Insights</h1><p>Aspect comparison for Promo, Trust, and Experience campaign reactions.</p></div><span class="data-state @(Model.IsDemo?"demo":"loaded")">@(Model.IsDemo?"Demo-only data":"Real dataset")</span></section>
-@if(!Model.Aspects.Any(x=>x.Name=="Trust")){<div class="notice warning"><strong>Trust data unavailable:</strong> the submitted Stable V2 dataset contains a <strong>Payment</strong> aspect, not Trust. Payment labels are not relabelled or reported as Trust.</div>}
-<section class="aspect-card-grid">@foreach(var aspect in required){<article class="aspect-card @(aspect.IsAvailable?"":"unavailable")"><div class="aspect-title"><span>@aspect.Name.Substring(0,1)</span><div><h2>@aspect.Name</h2><p>@(aspect.IsAvailable?"Aspect sentiment summary":"Dataset label unavailable")</p></div></div>@if(aspect.IsAvailable){<div class="aspect-totals"><div><small>Mentioned</small><strong>@aspect.Mentioned</strong></div><div><small>Not Mentioned</small><strong>@aspect.NotMentioned</strong></div></div><div class="mini-stack"><i class="positive" style="width:@(aspect.Mentioned==0?0:aspect.Positive*100/aspect.Mentioned)%"></i><i class="neutral" style="width:@(aspect.Mentioned==0?0:aspect.Neutral*100/aspect.Mentioned)%"></i><i class="negative" style="width:@(aspect.Mentioned==0?0:aspect.Negative*100/aspect.Mentioned)%"></i></div><div class="mini-legend"><span>+ @aspect.Positive</span><span>● @aspect.Neutral</span><span>− @aspect.Negative</span></div>}else{<div class="unavailable-box">N/A<small>No confirmed Trust labels</small></div>}</article>}</section>
-<section class="content-grid two-thirds">
-    <article class="panel"><div class="panel-head"><div><h2>Aspect Comparison</h2><p>Mentioned versus Not Mentioned across required report aspects</p></div></div><div class="comparison-chart">@foreach(var aspect in required){<div class="chart-row"><strong>@aspect.Name</strong>@if(aspect.IsAvailable){<div class="bar-track"><i class="bar-mentioned" style="width:@(aspect.Mentioned*100/maxMentioned)%"></i></div><b>@aspect.Mentioned</b>}else{<div class="bar-track unavailable-track"><span>Unavailable</span></div><b>N/A</b>}</div>}</div><div class="chart-key"><span><i class="key-indigo"></i>Mentioned total</span><span>Stable V2 evidence only</span></div></article>
-    <article class="panel"><div class="panel-head"><div><h2>Available Dataset Aspect</h2><p>Preserved label outside the requested comparison</p></div></div>@{var payment=Model.Aspects.FirstOrDefault(x=>x.Name=="Payment");}@if(payment is not null){<div class="payment-highlight"><span>P</span><div><small>Payment</small><strong>@payment.Mentioned mentioned</strong><p>@payment.Positive positive · @payment.Neutral neutral · @payment.Negative negative</p></div></div><p class="muted-copy">Shown separately to preserve the submitted dataset schema.</p>}else{<div class="empty-state small"><p>Payment is not present in the active dataset.</p></div>}</article>
+@{
+    ViewData["Title"] = "ABSA Insights";
+    var required = new[] { "Promo", "Payment", "Experience" }
+        .Select(name => Model.Aspects.FirstOrDefault(x => x.Name == name) ?? new AspectSummary { Name = name, IsAvailable = false })
+        .ToList();
+    var maxMentioned = Math.Max(1, required.Where(x => x.IsAvailable).Select(x => x.Mentioned).DefaultIfEmpty(1).Max());
+    var payment = Model.Aspects.FirstOrDefault(x => x.Name == "Payment");
+}
+
+<section class="page-heading">
+    <div>
+        <h1>ABSA Insights</h1>
+        <p>Aspect comparison for Promo, Payment, and Experience campaign reactions.</p>
+    </div>
+    <span class="data-state @(Model.IsDemo ? "demo" : "loaded")">@(Model.IsDemo ? "Demo-only data" : "Real dataset")</span>
 </section>
-<section class="panel"><div class="panel-head"><div><h2>Aspect Sentiment Matrix</h2><p>Confirmed counts only; unavailable labels remain explicitly blank.</p></div></div><div class="table-wrap"><table class="matrix-table"><thead><tr><th>Aspect</th><th>Positive</th><th>Neutral</th><th>Negative</th><th>Mentioned Total</th><th>Not Mentioned</th></tr></thead><tbody>@foreach(var aspect in required){<tr><td><strong>@aspect.Name</strong></td>@if(aspect.IsAvailable){<td class="text-success">@aspect.Positive</td><td class="text-warning">@aspect.Neutral</td><td class="text-danger">@aspect.Negative</td><td><strong>@aspect.Mentioned</strong></td><td>@aspect.NotMentioned</td>}else{<td colspan="5"><span class="badge badge-not-mentioned">Not available in Stable V2</span></td>}</tr>}</tbody></table></div></section>
+
+<section class="aspect-card-grid">
+@foreach (var aspect in required)
+{
+    <article class="aspect-card @(aspect.IsAvailable ? "" : "unavailable")">
+        <div class="aspect-title">
+            <span>@aspect.Name.Substring(0, 1)</span>
+            <div>
+                <h2>@aspect.Name</h2>
+                <p>@(aspect.IsAvailable ? "Aspect sentiment summary" : "Dataset label unavailable")</p>
+            </div>
+        </div>
+
+        @if (aspect.IsAvailable)
+        {
+            <div class="aspect-totals">
+                <div><small>Mentioned</small><strong>@aspect.Mentioned</strong></div>
+                <div><small>Not Mentioned</small><strong>@aspect.NotMentioned</strong></div>
+            </div>
+            <div class="mini-stack">
+                <i class="positive" style="width:@(aspect.Mentioned == 0 ? 0 : aspect.Positive * 100 / aspect.Mentioned)%"></i>
+                <i class="neutral" style="width:@(aspect.Mentioned == 0 ? 0 : aspect.Neutral * 100 / aspect.Mentioned)%"></i>
+                <i class="negative" style="width:@(aspect.Mentioned == 0 ? 0 : aspect.Negative * 100 / aspect.Mentioned)%"></i>
+            </div>
+            <div class="mini-legend"><span>+ @aspect.Positive</span><span>• @aspect.Neutral</span><span>− @aspect.Negative</span></div>
+        }
+        else
+        {
+            <div class="unavailable-box">N/A<small>No confirmed @aspect.Name labels</small></div>
+        }
+    </article>
+}
+</section>
+
+<section class="content-grid two-thirds">
+    <article class="panel">
+        <div class="panel-head"><div><h2>Aspect Comparison</h2><p>Mentioned versus Not Mentioned across required report aspects</p></div></div>
+        <div class="comparison-chart">
+        @foreach (var aspect in required)
+        {
+            <div class="chart-row">
+                <strong>@aspect.Name</strong>
+                @if (aspect.IsAvailable)
+                {
+                    <div class="bar-track"><i class="bar-mentioned" style="width:@(aspect.Mentioned * 100 / maxMentioned)%"></i></div>
+                    <b>@aspect.Mentioned</b>
+                }
+                else
+                {
+                    <div class="bar-track unavailable-track"><span>Unavailable</span></div>
+                    <b>N/A</b>
+                }
+            </div>
+        }
+        </div>
+        <div class="chart-key"><span><i class="key-indigo"></i>Mentioned total</span><span>Stable V2 evidence only</span></div>
+    </article>
+
+    <article class="panel" id="payment-aspect">
+        <div class="panel-head"><div><h2>Available Dataset Aspect</h2><p>Preserved label outside the requested comparison</p></div></div>
+        @if (payment is not null)
+        {
+            <div class="payment-highlight">
+                <span>P</span>
+                <div>
+                    <small>Payment</small>
+                    <strong>@payment.Mentioned mentioned</strong>
+                    <p>@payment.Positive positive · @payment.Neutral neutral · @payment.Negative negative</p>
+                </div>
+            </div>
+            <p class="muted-copy">Payment is part of the active ABSA schema and is included in the comparison above.</p>
+        }
+        else
+        {
+            <div class="empty-state small"><p>Payment is not present in the active dataset.</p></div>
+        }
+    </article>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><div><h2>Aspect Sentiment Matrix</h2><p>Confirmed counts only; unavailable labels remain explicitly blank.</p></div></div>
+    <div class="table-wrap">
+        <table class="matrix-table">
+            <thead><tr><th>Aspect</th><th>Positive</th><th>Neutral</th><th>Negative</th><th>Mentioned Total</th><th>Not Mentioned</th></tr></thead>
+            <tbody>
+            @foreach (var aspect in required)
+            {
+                <tr>
+                    <td><strong>@aspect.Name</strong></td>
+                    @if (aspect.IsAvailable)
+                    {
+                        <td class="text-success">@aspect.Positive</td>
+                        <td class="text-warning">@aspect.Neutral</td>
+                        <td class="text-danger">@aspect.Negative</td>
+                        <td><strong>@aspect.Mentioned</strong></td>
+                        <td>@aspect.NotMentioned</td>
+                    }
+                    else
+                    {
+                        <td colspan="5"><span class="badge badge-not-mentioned">Not available in Stable V2</span></td>
+                    }
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

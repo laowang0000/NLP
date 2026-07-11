@@ -1,19 +1,27 @@
-document.getElementById('menuToggle')?.addEventListener('click', () => document.getElementById('sidebar')?.classList.toggle('open'));
+document.getElementById('menuToggle')?.addEventListener('click', () => {
+  document.getElementById('sidebar')?.classList.toggle('open');
+});
 
 document.getElementById('analyzeForm')?.addEventListener('submit', event => {
   const button = event.currentTarget.querySelector('button[type="submit"]');
-  if (button) { button.disabled = true; button.textContent = 'Analyzing…'; }
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Analyzing...';
+  }
 });
 
 document.getElementById('testConnection')?.addEventListener('click', async () => {
   const endpoint = document.getElementById('apiEndpoint')?.value;
   const output = document.getElementById('connectionResult');
   if (!output || !endpoint) return;
-  output.textContent = 'Testing connection…';
+  output.textContent = 'Testing connection...';
   try {
-    const response = await fetch(endpoint, { method: 'GET', signal: AbortSignal.timeout(3000) });
-    output.textContent = response.ok ? 'Connected successfully.' : `Endpoint responded with HTTP ${response.status}.`;
-  } catch { output.textContent = 'Not connected. The Razor UI remains in demo mode.'; }
+    const baseUrl = endpoint.replace(/\/predict\/?$/i, '').replace(/\/health\/?$/i, '').replace(/\/$/, '');
+    const response = await fetch(`${baseUrl}/health`, { method: 'GET', signal: AbortSignal.timeout(3000) });
+    output.textContent = response.ok ? 'Connected successfully. Health check returned 200 OK.' : `Health check returned HTTP ${response.status}.`;
+  } catch {
+    output.textContent = 'Not connected. Start the model API before using live predictions.';
+  }
 });
 
 document.getElementById('csvFile')?.addEventListener('change', event => {

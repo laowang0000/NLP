@@ -1,26 +1,208 @@
 @model AnalyzePageViewModel
+@using System.Globalization
 @{ ViewData["Title"] = "Analyze Review"; }
-<section class="page-heading"><div><h1>Analyze Campaign Reaction</h1><p>Enter a customer comment to preview overall and aspect-level sentiment output.</p></div><span class="data-state demo">Static demo mode</span></section>
-<div class="notice warning"><strong>Demo-only prediction:</strong> the trained RoBERTa model is not connected to this Razor UI. Results below use transparent keyword rules and are not evaluation evidence.</div>
+
+<section class="page-heading">
+    <div>
+        <h1>Analyze Campaign Reaction</h1>
+        <p>Use one analysis mode at a time: upload a CSV for batch results, or enter one review for a single prediction.</p>
+    </div>
+    <span class="data-state @(ViewBag.ModelApiOnline == true ? "loaded" : "demo")">@(ViewBag.ModelApiOnline == true ? "RoBERTa API connected" : "Fallback mode")</span>
+</section>
+
+<section class="panel upload-panel analyze-upload-panel">
+    <div class="upload-copy">
+        <span class="upload-icon">UP</span>
+        <div>
+            <h2>Upload CSV Dataset</h2>
+            <p>Accepted review columns: <strong>Review</strong>, <strong>comment_text</strong>, or <strong>text</strong>. CSV upload runs as a separate batch analysis and does not fill the single-review form.</p>
+        </div>
+    </div>
+    <form asp-controller="Analyze" asp-action="Upload" method="post" enctype="multipart/form-data" class="upload-form">
+        @Html.AntiForgeryToken()
+        <label class="upload-zone" for="csvFile">
+            <input id="csvFile" name="csvFile" type="file" accept=".csv,text/csv" required />
+            <span id="uploadFileName">Choose a CSV file</span>
+            <small>Maximum size: 10 MB</small>
+        </label>
+        <button class="primary-button" type="submit">Upload &amp; Analyze CSV</button>
+    </form>
+    @if (!string.IsNullOrWhiteSpace(Model.UploadMessage))
+    {
+        <div class="notice success compact"><strong>Upload complete:</strong> @Model.UploadMessage The single-review input was not changed.</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.UploadError))
+    {
+        <div class="notice error compact"><strong>Upload failed:</strong> @Model.UploadError</div>
+    }
+    @if (Model.UploadedSnapshot is not null)
+    {
+        <div class="uploaded-preview">
+            <div>
+                <strong>@Model.UploadedSnapshot.TotalRows rows detected</strong>
+                <span>Previewing up to 5 reviews from this CSV batch.</span>
+            </div>
+            <div class="uploaded-review-list">
+                @foreach (var row in Model.UploadedPreviewRows)
+                {
+                    <div class="uploaded-review-button">
+                        <strong>@(string.IsNullOrWhiteSpace(row.Brand) ? "Uploaded review" : row.Brand)</strong>
+                        <span>@row.Review</span>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</section>
+
 <section class="content-grid form-result">
     <article class="panel">
-        <div class="panel-head"><div><h2>Review Input</h2><p>Customer feedback or public campaign reaction</p></div></div>
+        <div class="panel-head">
+            <div>
+                <h2>Review Input</h2>
+                <p>Single customer feedback or public campaign reaction</p>
+            </div>
+        </div>
         <form method="post" id="analyzeForm">
             @Html.AntiForgeryToken()
             <label for="reviewText">Review text</label>
             <textarea id="reviewText" name="reviewText" rows="8" placeholder="Example: The cashback offer looks good, but the capped terms are confusing.">@Model.ReviewText</textarea>
             <span asp-validation-for="ReviewText" class="validation"></span>
-            <div class="form-row"><div><label for="brand">Brand</label><select id="brand" name="brand"><option value="">Select brand</option>@foreach(var item in Model.Brands){<option selected="@(item == Model.Brand)">@item</option>}</select></div><div><label for="campaign">Campaign topic</label><select id="campaign" name="campaign"><option value="">Select campaign</option>@foreach(var item in Model.Campaigns){<option selected="@(item == Model.Campaign)">@item</option>}</select></div></div>
-            <button class="primary-button" type="submit"><span>✦</span> Analyze Review</button>
+            <div class="form-row">
+                <div>
+                    <label for="brand">Brand</label>
+                    <select id="brand" name="brand">
+                        <option value="">Select brand</option>
+                        @foreach (var item in Model.Brands)
+                        {
+                            <option selected="@(item == Model.Brand)">@item</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label for="campaign">Campaign topic</label>
+                    <select id="campaign" name="campaign">
+                        <option value="">Select campaign</option>
+                        @foreach (var item in Model.Campaigns)
+                        {
+                            <option selected="@(item == Model.Campaign)">@item</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <button class="primary-button" type="submit">Analyze Review</button>
         </form>
     </article>
+
     <article class="panel result-panel">
-        <div class="panel-head"><div><h2>Analysis Result</h2><p>Overall and ABSA output</p></div></div>
-        @if(Model.Result is null){<div class="empty-state"><span>✦</span><h3>No analysis yet</h3><p>Enter a review and select Analyze Review to display results.</p></div>}
-        else {
-            <div class="overall-result"><small>Overall Sentiment</small><partial name="_Badge" model="Model.Result.OverallSentiment" /></div>
-            <div class="aspect-results">@foreach(var item in Model.Result.Aspects){<div><span>@item.Name</span><partial name="_Badge" model="item.Sentiment" /></div>}</div>
-            <div class="notice neutral compact"><strong>Confidence unavailable.</strong> Connect a prediction API to show model probabilities.</div>
+        <div class="panel-head">
+            <div>
+                <h2>Analysis Result</h2>
+                <p>Overall sentiment and aspect-based sentiment output</p>
+            </div>
+        </div>
+
+        @if (Model.BatchResult is not null)
+        {
+            var batch = Model.BatchResult;
+            <div class="analysis-mode-banner">
+                <strong>CSV Batch Analysis Result</strong>
+                <span>@batch.FileName · @batch.TotalRows rows · @batch.AnalysisSource</span>
+            </div>
+
+            <div class="batch-result-section">
+                <h3>Overall Sentiment Result</h3>
+                <div class="batch-overall-grid">
+                    @foreach (var item in SentimentItems(batch.OverallSentiment))
+                    {
+                        <div class="batch-count @item.Css">
+                            <strong>@item.Count</strong>
+                            <span>@item.Label</span>
+                            <small>@Pct(item.Count, batch.TotalRows)%</small>
+                        </div>
+                    }
+                </div>
+                <div class="batch-stack" aria-label="Overall sentiment distribution">
+                    <i class="positive" style="width:@Pct(batch.OverallSentiment.Positive, batch.TotalRows)%"></i>
+                    <i class="neutral" style="width:@Pct(batch.OverallSentiment.Neutral, batch.TotalRows)%"></i>
+                    <i class="negative" style="width:@Pct(batch.OverallSentiment.Negative, batch.TotalRows)%"></i>
+                </div>
+            </div>
+
+            <div class="batch-result-section">
+                <h3>Aspect Based Result</h3>
+                <div class="batch-aspect-grid">
+                    @foreach (var aspect in batch.Aspects)
+                    {
+                        var aspectTotal = Math.Max(1, aspect.Mentioned + aspect.NotMentioned);
+                        <div class="batch-aspect-card">
+                            <div>
+                                <strong>@aspect.Name</strong>
+                                <span>@aspect.Mentioned mentioned · @aspect.NotMentioned not mentioned</span>
+                            </div>
+                            <div class="batch-stack">
+                                <i class="positive" style="width:@Pct(aspect.Positive, aspectTotal)%"></i>
+                                <i class="neutral" style="width:@Pct(aspect.Neutral, aspectTotal)%"></i>
+                                <i class="negative" style="width:@Pct(aspect.Negative, aspectTotal)%"></i>
+                                <i class="not-mentioned" style="width:@Pct(aspect.NotMentioned, aspectTotal)%"></i>
+                            </div>
+                            <div class="batch-mini-counts">
+                                <span>+ @aspect.Positive</span>
+                                <span>0 @aspect.Neutral</span>
+                                <span>- @aspect.Negative</span>
+                                <span>NM @aspect.NotMentioned</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        else if (Model.Result is null)
+        {
+            <div class="empty-state">
+                <span>AI</span>
+                <h3>No analysis yet</h3>
+                <p>Upload a CSV for batch analysis, or submit one review for a single prediction.</p>
+            </div>
+        }
+        else
+        {
+            <div class="analysis-mode-banner">
+                <strong>Single Review Analysis Result</strong>
+                <span>Prediction for the review entered on the left.</span>
+            </div>
+            <div class="overall-result">
+                <small>Overall Sentiment @(Model.Result.OverallConfidence is null ? "" : $"· {Model.Result.OverallConfidence:P1}")</small>
+                <partial name="_Badge" model="Model.Result.OverallSentiment" />
+            </div>
+            <div class="aspect-results">
+                @foreach (var item in Model.Result.Aspects)
+                {
+                    <div>
+                        <span>@item.Name @(item.MentionProbability is null ? "" : $"· mention {item.MentionProbability:P1}")</span>
+                        <partial name="_Badge" model="item.Sentiment" />
+                    </div>
+                }
+            </div>
+            @if (Model.Result.MentionThreshold is not null)
+            {
+                <div class="notice neutral compact"><strong>Threshold:</strong> aspect mention threshold @Model.Result.MentionThreshold.Value.ToString("0.00").</div>
+            }
         }
     </article>
 </section>
+
+@functions {
+    private static string Pct(int value, int total)
+    {
+        if (total <= 0) return "0";
+        return ((double)value / total * 100).ToString("0.##", CultureInfo.InvariantCulture);
+    }
+
+    private static IEnumerable<(string Label, int Count, string Css)> SentimentItems(SentimentSummary summary)
+    {
+        yield return ("Positive", summary.Positive, "positive-text");
+        yield return ("Neutral", summary.Neutral, "neutral-text");
+        yield return ("Negative", summary.Negative, "negative-text");
+    }
+}

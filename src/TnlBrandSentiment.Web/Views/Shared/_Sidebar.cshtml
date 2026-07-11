@@ -2,16 +2,15 @@
 <aside class="sidebar" id="sidebar">
     <a class="brand" asp-controller="Home" asp-action="Index">
         <span class="brand-mark">MY</span>
-        <span><strong>Brand Pulse</strong><small>Sentiment Intelligence</small></span>
+        <span><strong>MY Campaign Sentiment</strong><small>Brand ABSA System</small></span>
     </a>
     <nav class="nav-list" aria-label="Primary navigation">
         <a class="@(controller == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index"><span>⌂</span> Overview</a>
         <a class="@(controller == "Analyze" ? "active" : "")" asp-controller="Analyze" asp-action="Index"><span>✦</span> Analyze Review</a>
         <a class="@(controller == "Dataset" ? "active" : "")" asp-controller="Dataset" asp-action="Index"><span>▤</span> Dataset Explorer</a>
-        <a class="@(controller == "Insights" ? "active" : "")" asp-controller="Insights" asp-action="Index"><span>◫</span> ABSA Insights</a>
+        <a class="@(controller == "Insights" ? "active" : "")" asp-controller="Insights" asp-action="Index"><span>▥</span> ABSA Insights</a>
         <div class="nav-label">Research Control</div>
         <a class="@(controller == "Admin" ? "active" : "")" asp-controller="Admin" asp-action="Index"><span>▦</span> Admin Dashboard</a>
-        <a class="@(controller == "DataQuality" ? "active" : "")" asp-controller="DataQuality" asp-action="Index"><span>✓</span> Data Quality</a>
         <a class="@(controller == "Settings" ? "active" : "")" asp-controller="Settings" asp-action="Index"><span>⚙</span> Settings & API</a>
     </nav>
     <div class="sidebar-foot"><span class="status-dot"></span><div><strong>Stable V2</strong><small>Academic prototype</small></div></div>

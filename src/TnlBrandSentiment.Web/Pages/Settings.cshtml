@@ -1,0 +1,40 @@
+@page
+@model SettingsModel
+@{
+    ViewData["Title"] = "Settings & API";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Settings &amp; API</h1>
+        <p>Run the Python model API first, then open the Razor frontend.</p>
+    </div>
+    <span class="tag">API bridge</span>
+</div>
+
+<section class="grid two">
+    <div class="panel">
+        <h2>Current API</h2>
+        <p class="card-subtitle">Razor calls this endpoint for live predictions.</p>
+        <div class="api-box" style="margin-top:18px">@Model.ApiBaseUrl</div>
+        <div class="table-wrap" style="margin-top:18px">
+            <table>
+                <thead><tr><th>Endpoint</th><th>Method</th><th>Purpose</th></tr></thead>
+                <tbody>
+                    <tr><td>/health</td><td>GET</td><td>Check model server status</td></tr>
+                    <tr><td>/predict</td><td>POST</td><td>Return overall + Promo/Payment/Experience labels</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Start Commands</h2>
+        <p class="card-subtitle">Use two terminals for the API and Razor app.</p>
+        <pre class="api-box">cd C:\Users\YEO\OneDrive\Documents\TNL\BrandPulseRazor
+python python_api\api.py
+
+cd C:\Users\YEO\OneDrive\Documents\TNL\BrandPulseRazor
+dotnet run --urls http://127.0.0.1:5077</pre>
+    </div>
+</section>

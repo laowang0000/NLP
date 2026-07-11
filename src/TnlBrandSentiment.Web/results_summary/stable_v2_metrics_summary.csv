@@ -1,0 +1,13 @@
+section,metric,value
+per_aspect,Promo accuracy,0.775
+per_aspect,Promo macro_f1,0.7007681125255383
+per_aspect,Promo macro_f1_wo_not_mentioned,0.6505291005291005
+per_aspect,Promo weighted_f1,0.7692109329980616
+per_aspect,Payment accuracy,0.675
+per_aspect,Payment macro_f1,0.6227164316018805
+per_aspect,Payment macro_f1_wo_not_mentioned,0.5916920842411039
+per_aspect,Payment weighted_f1,0.6688429843672362
+per_aspect,Experience accuracy,0.6916666666666667
+per_aspect,Experience macro_f1,0.4928685650606121
+per_aspect,Experience macro_f1_wo_not_mentioned,0.3874085684430512
+per_aspect,Experience weighted_f1,0.6263537306491264

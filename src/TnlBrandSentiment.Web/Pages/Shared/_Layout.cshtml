@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Brand Pulse</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/BrandPulseRazor.styles.css" asp-append-version="true" />
+</head>
+<body>
+    @{
+        var currentPage = (ViewContext.RouteData.Values["page"] as string) ?? "/Index";
+        string Active(string page) => string.Equals(currentPage, page, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    }
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand-block">
+                <div class="brand-mark">MY</div>
+                <div>
+                    <div class="brand-name">Brand Pulse</div>
+                    <div class="brand-subtitle">Sentiment Intelligence</div>
+                </div>
+            </div>
+
+            <nav class="side-nav" aria-label="Primary">
+                <a class="@Active("/Index")" asp-page="/Index"><span>⌂</span>Overview</a>
+                <a class="@Active("/Analyze")" asp-page="/Analyze"><span>✦</span>Analyze Review</a>
+                <a class="@Active("/Dataset")" asp-page="/Dataset"><span>▤</span>Dataset Explorer</a>
+                <a class="@Active("/Insights")" asp-page="/Insights"><span>▥</span>ABSA Insights</a>
+                <div class="nav-section">Research Control</div>
+                <a class="@Active("/Admin")" asp-page="/Admin"><span>▦</span>Admin Dashboard</a>
+                <a class="@Active("/Quality")" asp-page="/Quality"><span>✓</span>Data Quality</a>
+                <a class="@Active("/Settings")" asp-page="/Settings"><span>⚙</span>Settings &amp; API</a>
+            </nav>
+
+            <div class="side-status">
+                <span class="status-dot"></span>
+                <div>
+                    <strong>Stable V2</strong>
+                    <small>Academic prototype</small>
+                </div>
+            </div>
+        </aside>
+
+        <section class="main-panel">
+            <header class="topbar">
+                <div>
+                    <strong>TNL6323 NLP System</strong>
+                    <span>Malaysia Brand Campaign Sentiment Analysis</span>
+                </div>
+                <div class="workspace-pill"><span class="status-dot"></span>Dataset workspace</div>
+            </header>
+
+            <main class="content-frame">
+                @RenderBody()
+            </main>
+        </section>
+    </div>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

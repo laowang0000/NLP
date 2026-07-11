@@ -3,7 +3,7 @@ using TnlBrandSentiment.Web.Services;
 
 namespace TnlBrandSentiment.Web.Controllers;
 
-public sealed class DataQualityController(CsvDatasetService datasets) : Controller
+public sealed class DataQualityController : Controller
 {
-    public IActionResult Index() => View(datasets.Load());
+    public IActionResult Index() => RedirectToAction("Index", "Admin", new { section = "audit" });
 }

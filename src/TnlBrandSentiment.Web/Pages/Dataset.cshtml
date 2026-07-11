@@ -1,0 +1,70 @@
+@page
+@model DatasetModel
+@{
+    ViewData["Title"] = "Dataset Explorer";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Dataset Explorer</h1>
+        <p>Search and inspect the final 600-row Stable V2 training dataset.</p>
+    </div>
+    <span class="tag">@Model.Overview.TotalRows rows</span>
+</div>
+
+<form method="get" class="panel">
+    <div class="grid three">
+        <div>
+            <label asp-for="Query">Search</label>
+            <input asp-for="Query" placeholder="brand, campaign, or review text" />
+        </div>
+        <div>
+            <label asp-for="Sentiment">Overall Sentiment</label>
+            <select asp-for="Sentiment">
+                <option>All</option>
+                <option>Positive</option>
+                <option>Neutral</option>
+                <option>Negative</option>
+            </select>
+        </div>
+        <div>
+            <label asp-for="Aspect">Mentioned Aspect</label>
+            <select asp-for="Aspect">
+                <option>All</option>
+                <option>Promo</option>
+                <option>Payment</option>
+                <option>Experience</option>
+            </select>
+        </div>
+    </div>
+    <div class="button-row" style="margin-top:16px">
+        <button class="btn-primary" type="submit">Filter</button>
+        <a class="btn-ghost" asp-page="/Dataset">Reset</a>
+    </div>
+</form>
+
+<section class="panel" style="margin-top:22px">
+    <h2>Review Records</h2>
+    <p class="card-subtitle">Showing up to 80 rows.</p>
+    <div class="table-wrap" style="margin-top:18px">
+        <table>
+            <thead>
+                <tr><th>ID</th><th>Review</th><th>Brand</th><th>Overall</th><th>Promo</th><th>Payment</th><th>Experience</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var row in Model.Reviews)
+            {
+                <tr>
+                    <td>@row.Id</td>
+                    <td class="review-cell">@row.Review</td>
+                    <td>@row.Brand</td>
+                    <td><span class="chip @row.OverallSentiment.ToLowerInvariant()">@row.OverallSentiment</span></td>
+                    <td>@row.Promo</td>
+                    <td>@row.Payment</td>
+                    <td>@row.Experience</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

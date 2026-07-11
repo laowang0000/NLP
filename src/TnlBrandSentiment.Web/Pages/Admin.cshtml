@@ -1,0 +1,34 @@
+@page
+@model AdminModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Admin Dashboard</h1>
+        <p>Runtime status for dataset, Razor frontend, and Python model API.</p>
+    </div>
+    <span class="tag">Stable V2</span>
+</div>
+
+<section class="kpi-grid">
+    <div class="kpi"><span>Dataset rows</span><strong>@Model.Overview.TotalRows</strong></div>
+    <div class="kpi"><span>Model API</span><strong>@(Model.Health.Online ? "Online" : "Offline")</strong></div>
+    <div class="kpi"><span>Aspects</span><strong>3</strong></div>
+    <div class="kpi"><span>Pipeline</span><strong>3-stage</strong></div>
+</section>
+
+<section class="panel" style="margin-top:22px">
+    <h2>System Components</h2>
+    <div class="table-wrap" style="margin-top:18px">
+        <table>
+            <thead><tr><th>Component</th><th>Status</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td>Razor Frontend</td><td><span class="chip positive">Ready</span></td><td>Dashboard, analyzer, explorer, report-ready ABSA views</td></tr>
+                <tr><td>Dataset Service</td><td><span class="chip positive">Loaded</span></td><td>Reads final Stable V2 CSV and computes summaries</td></tr>
+                <tr><td>Python FastAPI</td><td><span class="chip @(Model.Health.Online ? "positive" : "negative")">@Model.Health.Message</span></td><td>Serves RoBERTa prediction endpoint</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -3,7 +3,11 @@ using TnlBrandSentiment.Web.Services;
 
 namespace TnlBrandSentiment.Web.Controllers;
 
-public sealed class AdminController(CsvDatasetService datasets) : Controller
+public sealed class AdminController(CsvDatasetService datasets, ModelApiPredictionService modelApi) : Controller
 {
-    public IActionResult Index() => View(datasets.Load());
+    public async Task<IActionResult> Index()
+    {
+        ViewBag.ModelApiOnline = await modelApi.IsOnlineAsync();
+        return View(datasets.Load());
+    }
 }

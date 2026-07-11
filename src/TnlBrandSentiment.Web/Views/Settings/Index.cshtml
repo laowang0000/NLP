@@ -1,5 +1,52 @@
 @model DatasetSnapshot
-@{ ViewData["Title"] = "Settings & API"; }
-<section class="page-heading"><div><h1>Settings & API Status</h1><p>Review local data paths and optional model-service configuration.</p></div><span class="data-state demo">Demo mode</span></section>
-<section class="content-grid"><article class="panel settings-panel"><div class="panel-head"><div><h2>Dataset Configuration</h2><p>Read-only local CSV source</p></div><span class="badge badge-positive">Dataset Loaded</span></div><label>Dataset path</label><div class="read-only-field"><span>@Model.DatasetPath</span><b>CSV</b></div><label>Dataset mode</label><div class="status-line"><span class="status-dot"></span><strong>@(Model.IsDemo?"Demo-only fallback":"Real project dataset")</strong></div></article><article class="panel settings-panel"><div class="panel-head"><div><h2>Prediction API</h2><p>Optional backend integration</p></div><span class="badge badge-negative">Not Connected</span></div><label for="apiEndpoint">Backend API endpoint</label><input id="apiEndpoint" value="http://localhost:8000/predict" /><label>Model path</label><div class="read-only-field"><span>Not configured in Razor UI</span><b>—</b></div><button class="secondary-button" id="testConnection" type="button">Test connection</button><p class="connection-result" id="connectionResult">No connection test run.</p></article></section>
-<section class="panel"><div class="panel-head"><div><h2>System Status</h2><p>Current local application capabilities</p></div></div><div class="status-grid"><div><span class="status-dot"></span><div><strong>Razor UI</strong><small>Running locally</small></div><b class="badge badge-positive">Connected</b></div><div><span class="status-dot"></span><div><strong>CSV dataset</strong><small>@Model.TotalRows rows</small></div><b class="badge badge-positive">Loaded</b></div><div><span class="status-dot off"></span><div><strong>Model API</strong><small>Prediction service unavailable</small></div><b class="badge badge-negative">Not Connected</b></div><div><span class="status-dot demo"></span><div><strong>Static prediction</strong><small>Clearly labelled keyword preview</small></div><b class="badge badge-demo">Demo Mode</b></div></div></section>
+@{
+    ViewData["Title"] = "Settings & API";
+    var modelOnline = ViewBag.ModelApiOnline == true;
+    var apiBaseUrl = (string)(ViewBag.ModelApiBaseUrl ?? "http://127.0.0.1:8000");
+}
+
+<section class="page-heading">
+    <div>
+        <h1>Settings &amp; API Status</h1>
+        <p>Review local data paths and live model-service configuration.</p>
+    </div>
+    <span class="data-state @(modelOnline ? "loaded" : "demo")">@(modelOnline ? "Model API connected" : "Model API offline")</span>
+</section>
+
+<section class="content-grid">
+    <article class="panel settings-panel">
+        <div class="panel-head">
+            <div><h2>Dataset Configuration</h2><p>Read-only local CSV source</p></div>
+            <span class="badge badge-positive">Dataset Loaded</span>
+        </div>
+        <label>Dataset path</label>
+        <div class="read-only-field"><span>@Model.DatasetPath</span><b>CSV</b></div>
+        <label>Dataset mode</label>
+        <div class="status-line"><span class="status-dot"></span><strong>@(Model.IsDemo ? "Demo-only fallback" : "Real project dataset")</strong></div>
+    </article>
+
+    <article class="panel settings-panel">
+        <div class="panel-head">
+            <div><h2>Prediction API</h2><p>Live backend integration for RoBERTa predictions</p></div>
+            <span class="badge @(modelOnline ? "badge-positive" : "badge-negative")">@(modelOnline ? "Connected" : "Not Connected")</span>
+        </div>
+        <label for="apiEndpoint">Backend API base URL</label>
+        <input id="apiEndpoint" value="@apiBaseUrl" />
+        <label>Health check endpoint</label>
+        <div class="read-only-field"><span>@($"{apiBaseUrl.TrimEnd('/')}/health")</span><b>GET</b></div>
+        <label>Prediction endpoint</label>
+        <div class="read-only-field"><span>@($"{apiBaseUrl.TrimEnd('/')}/predict")</span><b>POST</b></div>
+        <button class="secondary-button" id="testConnection" type="button">Test connection</button>
+        <p class="connection-result" id="connectionResult">@(modelOnline ? "Connected. Live predictions are available." : "Not connected. Start the model API before using live predictions.")</p>
+    </article>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><div><h2>System Status</h2><p>Current local application capabilities</p></div></div>
+    <div class="status-grid">
+        <div><span class="status-dot"></span><div><strong>Razor UI</strong><small>Running locally</small></div><b class="badge badge-positive">Connected</b></div>
+        <div><span class="status-dot"></span><div><strong>CSV dataset</strong><small>@Model.TotalRows rows</small></div><b class="badge badge-positive">Loaded</b></div>
+        <div><span class="status-dot @(modelOnline ? "" : "off")"></span><div><strong>Model API</strong><small>@apiBaseUrl</small></div><b class="badge @(modelOnline ? "badge-positive" : "badge-negative")">@(modelOnline ? "Connected" : "Not Connected")</b></div>
+        <div><span class="status-dot demo"></span><div><strong>Prediction route</strong><small>Analyze Review uses POST /predict</small></div><b class="badge badge-real">Ready</b></div>
+    </div>
+</section>

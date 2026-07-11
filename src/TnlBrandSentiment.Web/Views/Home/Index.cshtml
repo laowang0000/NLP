@@ -1,38 +1,70 @@
 @model DatasetSnapshot
-@{ ViewData["Title"] = "Overview"; var s = Model.Sentiment; }
+@{
+    ViewData["Title"] = "Overview";
+    var s = Model.Sentiment;
+    var positivePct = s.Total == 0 ? 0 : s.Positive * 100 / s.Total;
+    var neutralPct = s.Total == 0 ? 0 : s.Neutral * 100 / s.Total;
+    var negativePct = s.Total == 0 ? 0 : s.Negative * 100 / s.Total;
+}
 <section class="page-heading">
-    <div><h1>Malaysia Brand Campaign Sentiment Analysis</h1><p>Explore public reactions to Malaysian brand campaigns using sentiment analysis and aspect-based sentiment analysis.</p></div>
-    <span class="data-state @(Model.IsDemo ? "demo" : "loaded")">@(Model.IsDemo ? "Demo-only data" : "Real dataset loaded")</span>
+    <div>
+        <h1>Malaysia Brand Campaign Sentiment Analysis</h1>
+        <p>Search campaign comments, check overall sentiment, and inspect Promo, Payment, and Experience reactions in one workspace.</p>
+    </div>
+    <span class="data-state @(Model.IsDemo ? "demo" : "loaded")">@(Model.IsDemo ? "Sample data loaded" : "Dataset ready")</span>
 </section>
 
 <section class="metric-grid">
-    <article class="metric-card"><span class="metric-icon indigo">▤</span><div><small>Total dataset rows</small><strong>@Model.TotalRows</strong><p>Stable V2 records</p></div></article>
-    <article class="metric-card"><span class="metric-icon green">＋</span><div><small>Positive</small><strong>@s.Positive</strong><p>@((s.Total == 0 ? 0 : s.Positive * 100 / s.Total))% of dataset</p></div></article>
-    <article class="metric-card"><span class="metric-icon amber">●</span><div><small>Neutral</small><strong>@s.Neutral</strong><p>@((s.Total == 0 ? 0 : s.Neutral * 100 / s.Total))% of dataset</p></div></article>
-    <article class="metric-card"><span class="metric-icon red">−</span><div><small>Negative</small><strong>@s.Negative</strong><p>@((s.Total == 0 ? 0 : s.Negative * 100 / s.Total))% of dataset</p></div></article>
+    <article class="metric-card"><span class="metric-icon indigo">▤</span><div><small>Total Reviews</small><strong>@Model.TotalRows</strong><p>Available for browsing and analysis</p></div></article>
+    <article class="metric-card"><span class="metric-icon green">+</span><div><small>Positive</small><strong>@s.Positive</strong><p>@positivePct% show favourable reactions</p></div></article>
+    <article class="metric-card"><span class="metric-icon amber">●</span><div><small>Neutral</small><strong>@s.Neutral</strong><p>@neutralPct% are mixed or informational</p></div></article>
+    <article class="metric-card"><span class="metric-icon red">−</span><div><small>Negative</small><strong>@s.Negative</strong><p>@negativePct% highlight concerns</p></div></article>
 </section>
 
 <section class="content-grid two-thirds">
     <article class="panel sentiment-preview">
-        <div class="panel-head"><div><h2>Sentiment Distribution</h2><p>Overall label balance in the loaded dataset</p></div>@if(s.IsBalanced){<span class="badge badge-positive">Balanced</span>}</div>
-        <div class="distribution-wrap">
-            <div class="donut" style="--positive:@(s.Total == 0 ? 0 : s.Positive * 100 / s.Total);--neutral:@(s.Total == 0 ? 0 : s.Neutral * 100 / s.Total)"><span><strong>@s.Total</strong><small>reviews</small></span></div>
-            <div class="legend-list">
-                <div><span class="legend positive"></span><strong>Positive</strong><b>@s.Positive</b></div>
-                <div><span class="legend neutral"></span><strong>Neutral</strong><b>@s.Neutral</b></div>
-                <div><span class="legend negative"></span><strong>Negative</strong><b>@s.Negative</b></div>
+        <div class="panel-head">
+            <div>
+                <h2>Sentiment Distribution</h2>
+                <p>See how customer reactions are split across positive, neutral, and negative labels.</p>
+            </div>
+            @if (s.IsBalanced)
+            {
+                <span class="badge badge-positive">Evenly balanced</span>
+            }
+        </div>
+        <div class="sentiment-pie-board">
+            <div class="solid-pie-chart" style="--positive-pct:@positivePct;--neutral-pct:@neutralPct"></div>
+            <div class="pie-caption-row">
+                <div>
+                    <strong class="text-success">@positivePct%</strong>
+                    <span>Positive</span>
+                </div>
+                <div>
+                    <strong class="text-warning">@neutralPct%</strong>
+                    <span>Neutral</span>
+                </div>
+                <div>
+                    <strong class="text-danger">@negativePct%</strong>
+                    <span>Negative</span>
+                </div>
             </div>
         </div>
     </article>
     <article class="panel">
-        <div class="panel-head"><div><h2>Dataset Status</h2><p>Evidence and runtime readiness</p></div></div>
-        <div class="status-list"><div><span>Dataset source</span><b class="text-success">Loaded</b></div><div><span>Validation / test policy</span><b>Real-only summary</b></div><div><span>Prediction backend</span><b class="text-warning">Demo mode</b></div><div><span>Aspect labels</span><b>@string.Join(" · ", Model.Aspects.Select(x => x.Name))</b></div></div>
+        <div class="panel-head"><div><h2>Workspace Status</h2><p>Check whether the dataset and live prediction service are ready to use.</p></div></div>
+        <div class="status-list">
+            <div><span>Dataset</span><b class="text-success">Ready to explore</b></div>
+            <div><span>Review analyzer</span><b class="@(ViewBag.ModelApiOnline == true ? "text-success" : "text-warning")">@(ViewBag.ModelApiOnline == true ? "Live model connected" : "Start model API")</b></div>
+            <div><span>Available aspects</span><b>@string.Join(" · ", Model.Aspects.Select(x => x.Name))</b></div>
+            <div><span>Best next step</span><b>Analyze a review or open ABSA Insights</b></div>
+        </div>
     </article>
 </section>
 
 <section class="quick-grid">
-    <a asp-controller="Analyze" asp-action="Index"><span class="quick-icon">✦</span><strong>Analyze Review</strong><small>Test one campaign comment</small><b>Open →</b></a>
-    <a asp-controller="Dataset" asp-action="Index"><span class="quick-icon">▤</span><strong>Dataset Explorer</strong><small>Browse source records</small><b>Open →</b></a>
-    <a asp-controller="Insights" asp-action="Index"><span class="quick-icon">◫</span><strong>ABSA Insights</strong><small>Compare aspect sentiment</small><b>Open →</b></a>
-    <a asp-controller="Admin" asp-action="Index"><span class="quick-icon">▦</span><strong>Admin Dashboard</strong><small>Research overview</small><b>Open →</b></a>
+    <a asp-controller="Analyze" asp-action="Index"><span class="quick-icon">✦</span><strong>Analyze Review</strong><small>Paste one comment and get model predictions.</small><b>Open →</b></a>
+    <a asp-controller="Dataset" asp-action="Index"><span class="quick-icon">▤</span><strong>Dataset Explorer</strong><small>Search, filter, and inspect stored review records.</small><b>Open →</b></a>
+    <a asp-controller="Insights" asp-action="Index"><span class="quick-icon">▥</span><strong>ABSA Insights</strong><small>Compare aspect-level sentiment for each campaign issue.</small><b>Open →</b></a>
+    <a asp-controller="Admin" asp-action="Index"><span class="quick-icon">▦</span><strong>Admin Dashboard</strong><small>Check system readiness and project summary.</small><b>Open →</b></a>
 </section>
